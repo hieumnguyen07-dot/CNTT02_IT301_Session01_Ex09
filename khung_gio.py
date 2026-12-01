@@ -1,28 +1,68 @@
-"""Tìm khung giờ cao điểm đặt hàng của gian hàng trên Shopee."""
+def parse_hour(text: str) -> int | None:
+    if not isinstance(text, str):
+        return None
+
+    cleaned = text.strip()
+
+    if len(cleaned) != 5 or cleaned[2] != ":":
+        return None
+
+    hour_str = cleaned[:2]
+    minute_str = cleaned[3:]
+
+    if not (hour_str.isascii() and hour_str.isdigit() and minute_str.isascii() and minute_str.isdigit()):
+        return None
+
+    hour = int(hour_str)
+    minute = int(minute_str)
+
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        return None
+
+    return hour
 
 
-def parse_hour(text):
-    """Trả về giờ (số nguyên 0..23) của chuỗi thời điểm dạng "HH:MM", hoặc None nếu chuỗi không hợp lệ (xem đề, mục 2.1)."""
-    raise NotImplementedError
+def count_by_hour(times) -> tuple[list[int], int]:
+    counts = [0] * 24
+    invalid_count = 0
+
+    for item in times:
+        hour = parse_hour(item)
+        if hour is None:
+            invalid_count += 1
+        else:
+            counts[hour] += 1
+
+    return counts, invalid_count
 
 
-def count_by_hour(times):
-    """Trả về (list 24 số đếm đơn theo giờ, số dòng không hợp lệ) (xem đề, mục 2.2)."""
-    raise NotImplementedError
+def peak_hour_message(times) -> str:
+    counts, invalid_count = count_by_hour(times)
 
+    best_hour = -1
+    max_orders = 0
 
-def peak_hour_message(times):
-    """Trả về thông báo khung giờ cao điểm (xem đề, mục 2.3)."""
-    raise NotImplementedError
+    for hour in range(24):
+        if counts[hour] > max_orders:
+            max_orders = counts[hour]
+            best_hour = hour
+
+    if best_hour == -1 or max_orders == 0:
+        return f"Chưa có đơn hàng hợp lệ. Bỏ qua {invalid_count} dòng lỗi."
+
+    start_label = f"{best_hour:02d}:00"
+    end_label = f"{best_hour:02d}:59"
+    return f"Giờ cao điểm: {start_label} - {end_label} ({max_orders} đơn). Bỏ qua {invalid_count} dòng lỗi."
 
 
 if __name__ == "__main__":
-    times = ["20:15", " 09:05 ", "20:47", "13:30", "24:10", "21:02", "07:60", "20:59", "9:05", "13:01", "21:40"]
-    print("parse_hour(\" 09:05 \"):", parse_hour(" 09:05 "), "| parse_hour(\"24:10\"):", parse_hour("24:10"))
-    counts, invalid = count_by_hour(times)
-    print("Số đơn lúc 20 giờ:", counts[20], "| số dòng lỗi:", invalid)
-    print(peak_hour_message(times))
+    sample_times = ["20:15", " 09:05 ", "20:47", "13:30", "24:10", "21:02", "20:01", "07:60", "abc"]
+    sample_counts, sample_errors = count_by_hour(sample_times)
+
+    print(f'parse_hour(" 09:05 "): {parse_hour(" 09:05 ")} | parse_hour("24:10"): {parse_hour("24:10")}')
+    print(f"Số đơn lúc 20 giờ: {sample_counts[20]} | số dòng lỗi: {sample_errors}")
+    print(peak_hour_message(sample_times))
     print(peak_hour_message(["13:10", "08:00", "13:55", "08:30"]))
-    print(peak_hour_message(["00:05", "23:59", "00:40"]))
-    print(peak_hour_message(["25:00", "ab:cd"]))
+    print(peak_hour_message(["00:10", "00:45", "12:00", "12:30"]))
+    print(peak_hour_message(["24:10", "9:05"]))
     print(peak_hour_message([]))
